@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.evalgate_cache/
+runs/
+reports/
+.env
+.venv/
+my_labels.jsonl
+holdout.jsonl
+all_labels.jsonl

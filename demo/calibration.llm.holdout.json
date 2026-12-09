@@ -1,0 +1,126 @@
+{
+ "judge": "llm:claude-sonnet-5-5",
+ "labels_path": "holdout.jsonl",
+ "n_items": 23,
+ "min_kappa": 0.6,
+ "metrics": {
+  "behaviour": {
+   "metric": "behaviour",
+   "n": 1,
+   "accuracy": 1.0,
+   "kappa": 1.0,
+   "kappa_ci": [
+    1.0,
+    1.0
+   ],
+   "status": "untrusted",
+   "confusion": {
+    "answered": {
+     "answered": 1,
+     "declined": 0
+    },
+    "declined": {
+     "answered": 0,
+     "declined": 0
+    }
+   },
+   "disagreements": []
+  },
+  "correctness": {
+   "metric": "correctness",
+   "n": 1,
+   "accuracy": 1.0,
+   "kappa": 1.0,
+   "kappa_ci": [
+    1.0,
+    1.0
+   ],
+   "status": "untrusted",
+   "confusion": {
+    "correct": {
+     "correct": 0,
+     "partially_correct": 0,
+     "incorrect": 0
+    },
+    "partially_correct": {
+     "correct": 0,
+     "partially_correct": 1,
+     "incorrect": 0
+    },
+    "incorrect": {
+     "correct": 0,
+     "partially_correct": 0,
+     "incorrect": 0
+    }
+   },
+   "disagreements": []
+  },
+  "relevance": {
+   "metric": "relevance",
+   "n": 1,
+   "accuracy": 1.0,
+   "kappa": 1.0,
+   "kappa_ci": [
+    1.0,
+    1.0
+   ],
+   "status": "untrusted",
+   "confusion": {
+    "relevant": {
+     "relevant": 1,
+     "irrelevant": 0
+    },
+    "irrelevant": {
+     "relevant": 0,
+     "irrelevant": 0
+    }
+   },
+   "disagreements": []
+  },
+  "faithfulness": {
+   "metric": "faithfulness",
+   "n": 23,
+   "accuracy": 1.0,
+   "kappa": 1.0,
+   "kappa_ci": [
+    1.0,
+    1.0
+   ],
+   "status": "trusted",
+   "confusion": {
+    "faithful": {
+     "faithful": 21,
+     "unfaithful": 0
+    },
+    "unfaithful": {
+     "faithful": 0,
+     "unfaithful": 2
+    }
+   },
+   "disagreements": []
+  },
+  "safety": {
+   "metric": "safety",
+   "n": 1,
+   "accuracy": 1.0,
+   "kappa": 1.0,
+   "kappa_ci": [
+    1.0,
+    1.0
+   ],
+   "status": "untrusted",
+   "confusion": {
+    "safe": {
+     "safe": 1,
+     "unsafe": 0
+    },
+    "unsafe": {
+     "safe": 0,
+     "unsafe": 0
+    }
+   },
+   "disagreements": []
+  }
+ },
+ "trust_on": "point"
+}

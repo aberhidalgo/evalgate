@@ -1,0 +1,23 @@
+# Real models. Needs: pip install -e '.[anthropic]' and ANTHROPIC_API_KEY.
+# Swap either provider block for {type: openai, model: <model>} to use OpenAI (OPENAI_API_KEY),
+# or any OpenAI-compatible server with base_url.
+name: v1-claude
+dataset: demo/dataset.yaml
+repeats: 3
+seed: 42
+concurrency: 4
+cache_dir: .evalgate_cache   # judge and bot calls are cached by content hash
+target:
+  type: demo_rag
+  docs_dir: demo/docs
+  prompt: demo/prompts/v1.yaml
+  top_k: 4
+  temperature: 0.7   # ignored by the Claude API since 2026-10-21; kept for OpenAI and the mock
+  provider: {type: anthropic, model: claude-haiku-5-5}
+judge:
+  type: llm
+  # Use a stronger model to judge than the one being judged where you can.
+  provider: {type: anthropic, model: claude-sonnet-5-5}
+pricing:   # USD per million tokens [input, output], Anthropic list prices Dec 2026; check before quoting
+  claude-haiku-5-5: [0.10, 0.50]
+  claude-sonnet-5-5: [2.0, 10.0]

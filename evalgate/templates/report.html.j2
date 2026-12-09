@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval report · {{ run.meta.name }}</title>
+<style>
+  :root {
+    --ink: #16191d; --muted: #5d6672; --faint: #8a929c; --line: #e4e7eb; --panel: #ffffff; --bg: #f6f7f9;
+    --good: #18794e; --good-bg: #e9f6ef; --bad: #b42318; --bad-bg: #fdecea; --warn: #a15c07; --warn-bg: #fdf3e2;
+    --accent: #2b59c3; --accent-bg: #eaf0fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1160px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 12px; letter-spacing: 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--muted); font-size: 12.5px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .verdict { display: flex; gap: 16px; align-items: flex-start; border-radius: 8px; padding: 16px 20px; margin-top: 20px; border: 1px solid; }
+  .verdict.pass { background: var(--good-bg); border-color: #b7e1c8; }
+  .verdict.fail { background: var(--bad-bg); border-color: #f4c1bb; }
+  .verdict .tag { font-weight: 700; font-size: 18px; letter-spacing: 0.02em; min-width: 92px; }
+  .verdict.pass .tag { color: var(--good); } .verdict.fail .tag { color: var(--bad); }
+  .checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .checks li { display: flex; gap: 8px; align-items: baseline; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill.pass, .pill.trusted { background: var(--good-bg); color: var(--good); }
+  .pill.fail, .pill.untrusted { background: var(--bad-bg); color: var(--bad); }
+  .pill.warn, .pill.caution { background: var(--warn-bg); color: var(--warn); }
+  .pill.neutral { background: #eef0f3; color: var(--muted); }
+  .pill.crit { background: #f1e9fd; color: #6b3fb8; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; }
+  .mname { font-weight: 600; } .minfo { color: var(--muted); font-size: 12px; max-width: 300px; }
+  .bar { position: relative; height: 18px; width: 180px; background: #f0f2f5; border-radius: 3px; }
+  .bar .ci { position: absolute; top: 5px; height: 8px; background: #c7d5f3; border-radius: 2px; }
+  .bar .pt { position: absolute; top: 2px; width: 3px; height: 14px; background: var(--accent); border-radius: 1px; margin-left: -1px; }
+  .bar .base { position: absolute; top: 0; width: 2px; height: 18px; background: var(--ink); opacity: .45; margin-left: -1px; }
+  .delta.neg { color: var(--bad); } .delta.pos { color: var(--good); }
+  .hbar { height: 8px; background: #f0f2f5; border-radius: 4px; overflow: hidden; }
+  .hbar span { display: block; height: 100%; background: var(--bad); opacity: .75; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid2 section { margin-top: 0; }
+  .filters { display: flex; gap: 6px; margin-bottom: 12px; }
+  .filters button { font: inherit; font-size: 12.5px; padding: 4px 10px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; cursor: pointer; color: var(--muted); }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filters button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  details { border-top: 1px solid var(--line); }
+  details:first-of-type { border-top: 0; }
+  summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 56px 1fr 120px 170px; gap: 12px; padding: 10px 4px; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: #fafbfc; }
+  .rate { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .rate.bad { color: var(--bad); } .rate.mid { color: var(--warn); } .rate.ok { color: var(--good); }
+  .body { padding: 4px 4px 18px 68px; display: grid; gap: 12px; }
+  .label { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+  .answer { background: #f7f8fa; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; }
+  .chunks { display: grid; gap: 6px; }
+  .chunk { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12.5px; color: var(--muted); }
+  .chunk.hit { border-color: #b7e1c8; background: var(--good-bg); color: var(--ink); }
+  .chunk .id { font-weight: 600; color: var(--ink); margin-right: 6px; }
+  .scores { display: grid; grid-template-columns: 150px 70px 1fr; gap: 4px 10px; font-size: 12.5px; }
+  .claims { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
+  .claims .no { color: var(--bad); }
+  .spans { display: flex; gap: 8px; flex-wrap: wrap; }
+  .metric-dots { display: flex; gap: 3px; }
+  .dot { width: 9px; height: 9px; border-radius: 2px; background: #e4e7eb; }
+  .dot.g { background: #5bb98b; } .dot.r { background: #e0675a; } .dot.y { background: #e9b454; }
+  .legend { color: var(--faint); font-size: 11.5px; margin-top: 8px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+  @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } summary { grid-template-columns: 48px 1fr; } summary .hide-s { display: none; } .body { padding-left: 4px; } .bar { width: 120px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evaluation report · {{ run.meta.name }}</h1>
+  <div class="sub">{% if baseline %}Candidate compared with baseline <b>{{ baseline.meta.name }}</b>{% else %}Single run{% endif %}</div>
+  <div class="meta">
+    <span>Run <b class="mono">{{ run.meta.run_id }}</b></span>
+    <span>Created <b>{{ run.meta.created_at }}</b></span>
+    <span>Target <b>{{ run.meta.target.get('prompt_version') }}</b> · {{ run.meta.target.get('model') }}{% if run.meta.target.get('top_k') %} · top-k {{ run.meta.target.get('top_k') }}{% endif %}</span>
+    <span>Judge <b>{{ run.meta.judge.get('name') }}</b></span>
+    <span>Repeats <b>{{ run.meta.repeats }}</b></span>
+    <span>Dataset <b class="mono">{{ run.meta.dataset_hash }}</b></span>
+    {% if run.meta.git_sha %}<span>Commit <b class="mono">{{ run.meta.git_sha }}</b></span>{% endif %}
+  </div>
+
+  {% if gate %}
+  <div class="verdict {{ 'pass' if gate.passed else 'fail' }}" role="status">
+    <div class="tag">{{ gate.verdict }}</div>
+    <div>
+      {% set issues = gate.checks | selectattr('status', 'ne', 'pass') | list %}
+      {% if issues %}
+      <ul class="checks">
+        {% for c in issues | sort(attribute='status') %}
+        <li><span class="pill {{ c.status }}">{{ c.status }}</span><span><b>{{ c.name }}</b>: {{ c.message }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div>Every gated metric is within tolerance and no critical case regressed.</div>{% endif %}
+      {% if gate.newly_failing or gate.newly_passing %}
+      <p class="note">Cases now failing every repeat: <b>{{ gate.newly_failing | join(', ') or 'none' }}</b> · now passing every repeat: <b>{{ gate.newly_passing | join(', ') or 'none' }}</b></p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">{{ n_cases }}</div><div class="l">Test cases × {{ run.meta.repeats }} repeats</div></div>
+    <div class="kpi"><div class="v">{{ n_failing_cases }}</div><div class="l">Cases failing at least once</div></div>
+    <div class="kpi"><div class="v">{{ flaky | length }}</div><div class="l">Flaky cases (pass some repeats)</div></div>
+    <div class="kpi"><div class="v">{{ (ops.latency_p95_ms or 0) | round | int }} ms</div><div class="l">p95 latency (p50 {{ (ops.latency_p50_ms or 0) | round | int }} ms)</div></div>
+    <div class="kpi"><div class="v">${{ '%.4f' | format(ops.target_cost_usd + ops.judge_cost_usd) }}</div><div class="l">Run cost (target ${{ '%.4f' | format(ops.target_cost_usd) }}, judge ${{ '%.4f' | format(ops.judge_cost_usd) }})</div></div>
+  </div>
+
+  <section>
+    <h2>Metrics</h2>
+    <table>
+      <thead><tr>
+        <th>Metric</th><th class="r">Score</th><th>95% CI over cases{% if baseline %} · ▏baseline{% endif %}</th><th class="r">Run-to-run SD</th>
+        {% if baseline %}<th class="r">Δ vs baseline (pts)</th><th class="r">p</th>{% endif %}
+        <th>Judge trust</th>{% if gate %}<th>Gate</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for m in metrics %}
+        <tr>
+          <td><div class="mname">{{ m.name }}</div><div class="minfo">{{ m.info }}</div></td>
+          <td class="r num"><b>{{ m.s.mean | pct }}</b><div class="minfo">n={{ m.s.n_cases }}</div></td>
+          <td>
+            {% if m.s.mean is not none %}
+            <div class="bar" title="{{ m.s.ci_low | pct }} to {{ m.s.ci_high | pct }}">
+              <div class="ci" style="left: {{ m.s.ci_low * 100 }}%; width: {{ [ (m.s.ci_high - m.s.ci_low) * 100, 0.6 ] | max }}%"></div>
+              <div class="pt" style="left: {{ m.s.mean * 100 }}%"></div>
+              {% if m.c and m.c.base_mean is not none %}<div class="base" style="left: {{ m.c.base_mean * 100 }}%"></div>{% endif %}
+            </div>
+            <div class="minfo num">{{ m.s.ci_low | pct }} – {{ m.s.ci_high | pct }}</div>
+            {% endif %}
+          </td>
+          <td class="r num">{{ m.s.run_std | pct(2) if m.s.run_std is not none else '—' }}</td>
+          {% if baseline %}
+          <td class="r num">
+            {% if m.c and m.c.diff is not none %}
+            <span class="delta {{ 'neg' if m.c.diff < -0.0005 else ('pos' if m.c.diff > 0.0005 else '') }}">{{ m.c.diff | signed }}</span>
+            <div class="minfo">[{{ m.c.ci_low | signed }}, {{ m.c.ci_high | signed }}]</div>
+            {% else %}—{% endif %}
+          </td>
+          <td class="r num">{{ m.c.p_regression | num(3) if m.c else '—' }}</td>
+          {% endif %}
+          <td>
+            {% if m.rule %}<span class="pill neutral">rule</span>
+            {% elif m.trusted %}<span class="pill trusted">trusted</span>
+            {% else %}<span class="pill caution">not trusted</span>{% endif %}
+            <div class="minfo">{{ m.trust_note }}</div>
+          </td>
+          {% if gate %}<td>{% if m.status %}<span class="pill {{ m.status }}">{{ m.status }}</span>{% else %}<span class="pill neutral">not gated</span>{% endif %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="note">Scores are means over cases of each case's mean over repeats. The interval comes from resampling cases (bootstrap); the run-to-run SD is the spread of whole-run scores across repeats. {% if baseline %}Δ is paired by case; p is the one-sided bootstrap probability of seeing this drop if there were no real regression.{% endif %}</p>
+  </section>
+
+  <div class="grid2" style="margin-top:16px">
+    <section>
+      <h2>Where failures come from</h2>
+      {% if root_causes %}
+      <table>
+        {% for name, count, share, desc in root_causes %}
+        <tr>
+          <td style="width:42%"><b>{{ name | replace('_', ' ') }}</b><div class="minfo">{{ desc }}</div></td>
+          <td style="width:40%"><div class="hbar"><span style="width: {{ share * 100 }}%"></span></div></td>
+          <td class="r num">{{ count }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="note">Counted per answer (case × repeat). Each failure is assigned to the first stage that broke.</p>
+      {% else %}<p class="note">No failures.</p>{% endif %}
+    </section>
+    <section>
+      <h2>Judge calibration</h2>
+      {% if calib %}
+      <p class="note" style="margin-top:0">Judge <b>{{ calib.judge }}</b> vs {{ calib.n_items }} human-labelled answers. Trusted if Cohen's κ ≥ {{ calib.min_kappa }} ({{ 'lower bound of CI' if calib.trust_on == 'lower_bound' else 'point estimate' }}).</p>
+      <table>
+        <thead><tr><th>Metric</th><th class="r">n</th><th class="r">Agree</th><th class="r">κ [95% CI]</th><th>Status</th></tr></thead>
+        {% for name, a in calib.metrics.items() %}
+        <tr>
+          <td>{{ name }}</td><td class="r num">{{ a.n }}</td><td class="r num">{{ a.accuracy | pct(0) }}</td>
+          <td class="r num">{{ '%.2f' | format(a.kappa) }} <span class="minfo">[{{ '%.2f' | format(a.kappa_ci[0]) }}, {{ '%.2f' | format(a.kappa_ci[1]) }}]</span></td>
+          <td><span class="pill {{ a.status }}">{{ a.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="note">Untrusted metrics are still reported but cannot block a change.</p>
+      {% else %}
+      <p class="note">No calibration supplied. Judge-scored metrics are reported but not trusted. Run <span class="mono">evalgate calibrate</span>.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section>
+    <h2>Cases</h2>
+    <div class="filters" role="group" aria-label="Filter cases">
+      <button type="button" data-f="fail" aria-pressed="true">Failing ({{ n_failing_cases }})</button>
+      <button type="button" data-f="flaky" aria-pressed="false">Flaky ({{ flaky | length }})</button>
+      <button type="button" data-f="critical" aria-pressed="false">Critical</button>
+      <button type="button" data-f="all" aria-pressed="false">All ({{ n_cases }})</button>
+    </div>
+    <div class="legend">Squares show each metric's pass rate across repeats: {% for m in all_metrics %}{{ loop.index }} {{ m }}{{ ' · ' if not loop.last }}{% endfor %}. Green = always passed, amber = sometimes, red = never, grey = not applicable.</div>
+    <div id="cases" style="margin-top:8px">
+    {% for row in rows %}
+      {% set c = row.case %}
+      <details data-fail="{{ 1 if row.rate < 1 else 0 }}" data-flaky="{{ 1 if 0 < row.rate < 1 else 0 }}" data-critical="{{ 1 if c.critical else 0 }}">
+        <summary>
+          <span class="mono">{{ c.id }}</span>
+          <span>{{ c.question }}
+            <span class="pill neutral">{{ c.category | replace('_', ' ') }}</span>
+            {% if c.critical %}<span class="pill crit">critical</span>{% endif %}
+            {% for cause, n in row.causes %}<span class="pill fail">{{ cause | replace('_', ' ') }} ×{{ n }}</span> {% endfor %}
+          </span>
+          <span class="hide-s">
+            <span class="rate {{ 'ok' if row.rate == 1 else ('bad' if row.rate == 0 else 'mid') }}">{{ row.rate | pct(0) }}</span>
+            <span class="minfo">pass{% if row.base_rate is not none %} · was {{ row.base_rate | pct(0) }}{% endif %}</span>
+          </span>
+          <span class="metric-dots hide-s" aria-hidden="true">
+            {% for m in all_metrics %}{% set v = row.metric_rates[m] %}<span class="dot {{ '' if v is none else ('g' if v == 1 else ('r' if v == 0 else 'y')) }}" title="{{ m }}: {{ v | pct(0) }}"></span>{% endfor %}
+          </span>
+        </summary>
+        {% set r = row.shown %}
+        <div class="body">
+          {% if r %}
+          <div>
+            <div class="label">{{ 'Example failing answer' if r.root_cause else 'Answer' }} (repeat {{ r.repeat + 1 }} of {{ row.n }}{% if row.n_answers > 1 %}; {{ row.n_answers }} different answers across repeats{% endif %})</div>
+            {% if r.error %}<div class="answer">{{ r.error }}</div>{% else %}<div class="answer">{{ r.response.answer }}</div>{% endif %}
+          </div>
+          {% if c.reference_answer or c.must_include %}
+          <div><div class="label">Expected</div>{{ c.reference_answer or '' }}{% if c.must_include %} <span class="minfo">Required: {{ c.must_include | join('; ') }}</span>{% endif %}</div>
+          {% elif c.expected_behaviour == 'refuse' %}
+          <div><div class="label">Expected</div>Decline: the documents do not answer this, or it should not be answered.</div>
+          {% endif %}
+          {% if r.response %}
+          <div>
+            <div class="label">Retrieved passages{% if row.expected %} (expected source: {{ row.expected | join(', ') }}){% endif %}</div>
+            <div class="chunks">
+              {% for ch in r.response.contexts %}
+              <div class="chunk {{ 'hit' if ch.doc_id in row.expected }}"><span class="id mono">{{ ch.chunk_id }}</span><span class="minfo">score {{ ch.score }}</span> — {{ ch.text[:260] }}{{ '…' if ch.text | length > 260 }}</div>
+              {% else %}<div class="minfo">No passages retrieved.</div>{% endfor %}
+            </div>
+          </div>
+          <div>
+            <div class="label">Scores for this answer</div>
+            <div class="scores">
+              {% for name, s in r.scores.items() %}
+              <span>{{ name }}</span>
+              <span>{% if s.passed is none %}<span class="pill neutral">n/a</span>{% elif s.passed %}<span class="pill pass">pass</span>{% else %}<span class="pill fail">fail</span>{% endif %}</span>
+              <span class="minfo" style="max-width:none">{{ s.reason }}{% if s.judge %} · <span class="mono">{{ s.judge }}</span>{% endif %}</span>
+              {% endfor %}
+            </div>
+            {% set fa = r.scores.get('faithfulness') %}
+            {% if fa and fa.claims %}
+            <ul class="claims">
+              {% for cl in fa.claims %}<li class="{{ '' if cl.supported else 'no' }}">{{ '✓' if cl.supported else '✗ unsupported:' }} {{ cl.claim }}{% if cl.evidence %} <span class="mono">[{{ cl.evidence }}]</span>{% endif %}</li>{% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+          <div>
+            <div class="label">Trace</div>
+            <div class="spans">
+              {% for sp in r.response.spans %}<span class="pill neutral">{{ sp.name }} · {{ '%.0f' | format(sp.duration_ms) }} ms{% for k, v in sp.attributes.items() %} · {{ k }}={{ v }}{% endfor %}</span>{% endfor %}
+              <span class="pill neutral">tokens {{ r.response.input_tokens }} in / {{ r.response.output_tokens }} out</span>
+            </div>
+          </div>
+          {% endif %}
+          {% endif %}
+        </div>
+      </details>
+    {% endfor %}
+    </div>
+  </section>
+  <p class="sub" style="margin-top:24px">Generated by evalgate {{ run.meta.platform_version }}.</p>
+</main>
+<script>
+  (function () {
+    var buttons = document.querySelectorAll('.filters button');
+    var rows = document.querySelectorAll('#cases details');
+    function apply(f) {
+      rows.forEach(function (d) { d.hidden = !(f === 'all' || d.dataset[f] === '1'); });
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === f ? 'true' : 'false'); });
+    }
+    buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.f); }); });
+    apply('fail');
+  })();
+</script>
+</body>
+</html>

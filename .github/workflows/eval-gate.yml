@@ -1,0 +1,62 @@
+name: eval-gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      # The config describing the system as it is on this branch. Point it at a real-model
+      # config (e.g. demo/config.llm.yaml) and add ANTHROPIC_API_KEY / OPENAI_API_KEY secrets.
+      EVAL_CONFIG: demo/config.v1.yaml
+      BASELINE: baselines/v1-baseline.json
+      CALIBRATION: demo/calibration.heuristic.json
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e '.[dev,anthropic,openai]'
+      - name: Unit tests
+        run: pytest -q
+      - name: Run eval set on this branch
+        run: evalgate run "$EVAL_CONFIG" --out-dir runs --name candidate
+      - name: Gate against baseline
+        id: gate
+        run: |
+          set +e
+          evalgate compare "$BASELINE" runs/candidate-*.json \
+            --gate demo/gate.yaml --calibration "$CALIBRATION" \
+            --report reports/eval-report.html --summary-md reports/summary.md
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: |
+            reports/
+            runs/
+      - name: Comment on PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "" >> reports/summary.md
+          echo "Full report: download the **eval-report** artifact from [this run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})." >> reports/summary.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file reports/summary.md --edit-last || \
+          gh pr comment ${{ github.event.pull_request.number }} --body-file reports/summary.md
+      - name: Fail if blocked
+        if: steps.gate.outputs.exit_code != '0'
+        run: |
+          echo "::error::Eval gate blocked this change. See the report artifact."
+          exit 1

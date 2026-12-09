@@ -1,0 +1,15 @@
+# Candidate B: v1 prompt plus "answer every part", retrieving 6 passages. Expected outcome: PASSES the gate.
+name: v3-multipart
+dataset: demo/dataset.yaml
+repeats: 5
+seed: 42
+concurrency: 8
+target:
+  type: demo_rag
+  docs_dir: demo/docs
+  prompt: demo/prompts/v3.yaml
+  top_k: 6
+  temperature: 0.7
+  provider: {type: mock, model: mock-bot-1}
+judge:
+  type: heuristic
